@@ -1,5 +1,4 @@
-﻿#nullable disable
-using System;
+﻿using System;
 using System.Diagnostics;
 
 namespace LinkedListsLab
@@ -42,7 +41,7 @@ namespace LinkedListsLab
             SNode node = new SNode();
             node.Value = value;
             SNode current = Head;
-            while (current.Next != null)   // ссылки на конец нет, идём по всему списку
+            while (current.Next != null)
                 current = current.Next;
             current.Next = node;
         }
@@ -80,7 +79,7 @@ namespace LinkedListsLab
             DNode node = new DNode();
             node.Value = value;
             node.Prev = Tail;
-            Tail.Next = node;              // ссылка на конец есть, список не обходим
+            Tail.Next = node;
             Tail = node;
         }
     }
@@ -102,11 +101,11 @@ namespace LinkedListsLab
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             Random random = new Random();
 
-            // 1. Создаём два контейнера
+            // Создаём два контейнера
             SinglyList singly = new SinglyList();
             DoublyList doubly = new DoublyList();
 
-            // 2. Заполняем случайными числами от 0 до 1000 (1 000 000 элементов)
+            // Заполняем случайными числами от 0 до 1 000 (1 000 000 элементов)
             for (int i = 0; i < 1000000; i++)
             {
                 singly.AddFirst(random.Next(0, 1001));
@@ -114,7 +113,7 @@ namespace LinkedListsLab
             }
             Console.WriteLine("Списки заполнены: по 1 000 000 элементов");
 
-            // 3. Измеряем среднее время операций
+            // Измеряем среднее время операций
             // Вставка в конец односвязного списка медленная, поэтому повторов меньше
             int fast = 100000;
             int slow = 100;
