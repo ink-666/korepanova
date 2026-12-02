@@ -1,150 +1,142 @@
-﻿using System;
+﻿#nullable disable
+using System;
 using System.Diagnostics;
-using System.IO;
-using System.Text;
 
 namespace LinkedListsLab
 {
+    // Узел однонаправленного списка: число и ссылка на след. узел
+    class SNode
+    {
+        public int Value;
+        public SNode Next;
+    }
+
+    // Узел двунаправленного списка: число и две ссылки на след. и пред. узлы
+    class DNode
+    {
+        public int Value;
+        public DNode Next;
+        public DNode Prev;
+    }
+
+    // Однонаправленный список: хранится только голова
+    class SinglyList
+    {
+        public SNode Head;
+
+        public void AddFirst(int value)
+        {
+            SNode node = new SNode();
+            node.Value = value;
+            node.Next = Head;
+            Head = node;
+        }
+
+        public void RemoveFirst()
+        {
+            Head = Head.Next;
+        }
+
+        public void AddLast(int value)
+        {
+            SNode node = new SNode();
+            node.Value = value;
+            SNode current = Head;
+            while (current.Next != null)   // ссылки на конец нет, идём по всему списку
+                current = current.Next;
+            current.Next = node;
+        }
+    }
+
+    // Двунаправленный список: хранятся голова и хвост
+    class DoublyList
+    {
+        public DNode Head;
+        public DNode Tail;
+
+        public void AddFirst(int value)
+        {
+            DNode node = new DNode();
+            node.Value = value;
+            node.Next = Head;
+            if (Head != null)
+                Head.Prev = node;
+            else
+                Tail = node;
+            Head = node;
+        }
+
+        public void RemoveFirst()
+        {
+            Head = Head.Next;
+            if (Head != null)
+                Head.Prev = null;
+            else
+                Tail = null;
+        }
+
+        public void AddLast(int value)
+        {
+            DNode node = new DNode();
+            node.Value = value;
+            node.Prev = Tail;
+            Tail.Next = node;              // ссылка на конец есть, список не обходим
+            Tail = node;
+        }
+    }
+
     internal class Program
     {
-        private const int ElementsCount = 1000000; // размер каждого списка
-        private const int MaxValue = 1000;         // числа от 0 до 1000
-        private const int FastRepeats = 100000;    // повторов для быстрых операций (O(1))
-        private const int SlowRepeats = 200;       // повторов для вставки в конец односвязного списка (O(n))
-
-        // Результат измерений: среднее время трёх операций, нс
-        private class Result
+        // Выполняет операцию repeats раз и возвращает среднее время одного выполнения, нс
+        static double Measure(Action operation, int repeats)
         {
-            public double AddFirst;
-            public double RemoveFirst;
-            public double AddLast;
+            Stopwatch timer = Stopwatch.StartNew();
+            for (int i = 0; i < repeats; i++)
+                operation();
+            timer.Stop();
+            return timer.Elapsed.TotalMilliseconds * 1000000 / repeats;
         }
 
-        private static void Main(string[] args)
+        static void Main()
         {
-            Console.OutputEncoding = Encoding.UTF8;
-            Random random = new Random(12345);
-
-            Console.WriteLine("Практическая работа №6. Односвязный и двусвязный списки");
-            Console.WriteLine();
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            Random random = new Random();
 
             // 1. Создаём два контейнера
-            SinglyLinkedList<int> singly = new SinglyLinkedList<int>();
-            DoublyLinkedList<int> doubly = new DoublyLinkedList<int>();
+            SinglyList singly = new SinglyList();
+            DoublyList doubly = new DoublyList();
 
-            // 2. Заполняем случайными числами (0..1000)
-            // Заполнение через AddFirst: для односвязного списка AddLast на 1 000 000
-            // элементов потребовал бы около 5*10^11 переходов по узлам.
-            Fill(singly, random);
-            Fill(doubly, random);
-            Console.WriteLine("Односвязный список заполнен, элементов: " + singly.Count);
-            Console.WriteLine("Двусвязный список заполнен, элементов:  " + doubly.Count);
-            Console.WriteLine("Повторов операции: " + FastRepeats + " (вставка в конец односвязного списка: " + SlowRepeats + ")");
+            // 2. Заполняем случайными числами от 0 до 1000 (1 000 000 элементов)
+            for (int i = 0; i < 1000000; i++)
+            {
+                singly.AddFirst(random.Next(0, 1001));
+                doubly.AddFirst(random.Next(0, 1001));
+            }
+            Console.WriteLine("Списки заполнены: по 1 000 000 элементов");
+
+            // 3. Измеряем среднее время операций
+            // Вставка в конец односвязного списка медленная, поэтому повторов меньше
+            int fast = 100000;
+            int slow = 100;
+
+            double s1 = Measure(() => singly.AddFirst(random.Next(0, 1001)), fast);
+            double s2 = Measure(() => singly.RemoveFirst(), fast);
+            double s3 = Measure(() => singly.AddLast(random.Next(0, 1001)), slow);
+
+            double d1 = Measure(() => doubly.AddFirst(random.Next(0, 1001)), fast);
+            double d2 = Measure(() => doubly.RemoveFirst(), fast);
+            double d3 = Measure(() => doubly.AddLast(random.Next(0, 1001)), fast);
+
             Console.WriteLine();
+            Console.WriteLine("Среднее время операции, нс");
+            Console.WriteLine("{0,-27}{1,16}{2,16}", "Операция", "Односвязный", "Двусвязный");
+            Console.WriteLine("{0,-27}{1,16:F1}{2,16:F1}", "Вставка в начало", s1, d1);
+            Console.WriteLine("{0,-27}{1,16:F1}{2,16:F1}", "Удаление первого элемента", s2, d2);
+            Console.WriteLine("{0,-27}{1,16:F1}{2,16:F1}", "Вставка в конец", s3, d3);
 
-            // Прогрев JIT-компилятора, чтобы он не попал в замеры
-            Measure(new SinglyLinkedList<int>(), 100, 100);
-            Measure(new DoublyLinkedList<int>(), 100, 100);
-
-            // 3. Измеряем время операций
-            Console.WriteLine("Измерение односвязного списка...");
-            Result rSingly = Measure(singly, FastRepeats, SlowRepeats);
-            Console.WriteLine("Измерение двусвязного списка...");
-            Result rDoubly = Measure(doubly, FastRepeats, FastRepeats);
             Console.WriteLine();
-
-            PrintTable(rSingly, rDoubly);
-            SaveCsv(rSingly, rDoubly, "results.csv");
-            Console.WriteLine();
-            Console.WriteLine("Результаты сохранены в файл results.csv");
             Console.WriteLine("Нажмите любую клавишу для выхода...");
-            if (!Console.IsInputRedirected) Console.ReadKey();
-        }
-
-        private static void Fill(ILinkedContainer<int> list, Random random)
-        {
-            for (int i = 0; i < ElementsCount; i++)
-                list.AddFirst(random.Next(0, MaxValue + 1));
-        }
-
-        // Время каждой операции измеряется отдельно (Stopwatch), затем берётся среднее.
-        // Операции выполняются сериями: сначала все вставки в начало, затем все
-        // удаления первого элемента, затем все вставки в конец. Так долгий проход
-        // по списку при вставке в конец не портит кэш для соседних замеров.
-        private static Result Measure(ILinkedContainer<int> list, int repeats, int repeatsLast)
-        {
-            Random random = new Random(777);
-            double sumFirst = 0, sumRemove = 0, sumLast = 0;
-
-            // Чистим память и запрещаем сборку мусора на время замера,
-            // чтобы редкие паузы GC не искажали среднее значение.
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            bool noGc = GC.TryStartNoGCRegion(20000000);
-
-            for (int i = 0; i < repeats; i++)
-            {
-                int value = random.Next(0, MaxValue + 1);
-                long t = Stopwatch.GetTimestamp();
-                list.AddFirst(value);
-                sumFirst += ToNs(Stopwatch.GetTimestamp() - t);
-            }
-
-            for (int i = 0; i < repeats; i++)
-            {
-                long t = Stopwatch.GetTimestamp();
-                list.RemoveFirst();
-                sumRemove += ToNs(Stopwatch.GetTimestamp() - t);
-            }
-
-            for (int i = 0; i < repeatsLast; i++)
-            {
-                int value = random.Next(0, MaxValue + 1);
-                long t = Stopwatch.GetTimestamp();
-                list.AddLast(value);
-                sumLast += ToNs(Stopwatch.GetTimestamp() - t);
-            }
-
-            if (noGc && System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.NoGCRegion)
-                GC.EndNoGCRegion();
-
-            Result result = new Result();
-            result.AddFirst = sumFirst / repeats;
-            result.RemoveFirst = sumRemove / repeats;
-            result.AddLast = sumLast / repeatsLast;
-            return result;
-        }
-
-        private static double ToNs(long ticks)
-        {
-            return ticks * 1e9 / Stopwatch.Frequency;
-        }
-
-        private static void PrintTable(Result a, Result b)
-        {
-            Console.WriteLine("Среднее время выполнения операции, нс");
-            Console.WriteLine("+---------------------------+----------------+----------------+");
-            Console.WriteLine("| Операция                  | Односвязный    | Двусвязный     |");
-            Console.WriteLine("+---------------------------+----------------+----------------+");
-            PrintRow("Вставка в начало", a.AddFirst, b.AddFirst);
-            PrintRow("Удаление первого элемента", a.RemoveFirst, b.RemoveFirst);
-            PrintRow("Вставка в конец", a.AddLast, b.AddLast);
-            Console.WriteLine("+---------------------------+----------------+----------------+");
-        }
-
-        private static void PrintRow(string name, double a, double b)
-        {
-            Console.WriteLine("| {0,-25} | {1,14:F1} | {2,14:F1} |", name, a, b);
-        }
-
-        private static void SaveCsv(Result a, Result b, string path)
-        {
-            StringBuilder sb = new StringBuilder();
-            sb.AppendLine("operation;singly_ns;doubly_ns");
-            sb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "AddFirst;{0:F1};{1:F1}", a.AddFirst, b.AddFirst));
-            sb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "RemoveFirst;{0:F1};{1:F1}", a.RemoveFirst, b.RemoveFirst));
-            sb.AppendLine(string.Format(System.Globalization.CultureInfo.InvariantCulture, "AddLast;{0:F1};{1:F1}", a.AddLast, b.AddLast));
-            File.WriteAllText(path, sb.ToString(), Encoding.UTF8);
+            Console.ReadKey();
         }
     }
 }
